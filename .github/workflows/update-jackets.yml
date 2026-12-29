@@ -1,0 +1,47 @@
+# 毎朝6時に公式サイトで新しいCDを探し、あればジャケ写を足して公開する
+name: 新しいCDを足す
+
+on:
+  schedule:
+    - cron: "0 21 * * *" # 日本時間 6:00
+  workflow_dispatch: # Actions の画面から手でも動かせる
+  push:
+    branches: [main]
+    paths: [tools/update_jackets.py, .github/workflows/update-jackets.yml]
+
+permissions:
+  contents: write
+  pages: write
+  actions: write
+
+concurrency:
+  group: update-jackets
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow
+      - id: update
+        run: python tools/update_jackets.py
+        continue-on-error: true # 一部だけ取れなくても、取れた分は公開する
+      - name: 変わっていたら保存して公開
+        run: |
+          git add -A img* jk
+          if git diff --cached --quiet; then echo "変更なし"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "新しいCDを追加"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: 60日動きがないと自動実行が止まるので、動かし続ける
+        if: always()
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/update-jackets.yml/enable"
+      - if: steps.update.outcome == 'failure'
+        run: exit 1
