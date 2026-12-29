@@ -1,18 +1,17 @@
 """新しく出たCDのジャケ写を、ゲームに足す。GitHub Actions が毎朝動かす(手でも動く: python tools/update_jackets.py)
 
-1. 各グループの公式サイトの作品一覧から、発売日を過ぎた新しい作品を探す
-     超ときめき♡宣伝部 toki-sen.com / 私立恵比寿中学 shiritsuebichu.jp / Juice=Juice・つばきファクトリー helloproject.com
+1. 超ときめき♡宣伝部の公式サイト(toki-sen.com)の作品一覧から、発売日を過ぎた新しい作品を探す
 2. ジャケ写を img フォルダに入れる(sin=シングル、al=アルバム、mal=ミニアルバム、ep=EP、dig=配信だけの曲)
 3. ゲームが使う1枚の絵 jk/グループ名.js を作り直す
 """
-import base64, datetime, html, io, json, re, sys, time, unicodedata, urllib.error, urllib.parse, urllib.request
+import base64, datetime, html, io, json, re, sys, time, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
 from PIL import Image, ImageCms, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
 # ライブ音源や別バージョンは、新しい作品ではないので入れない
 SKIP = re.compile(r'concert|コンサート|ライブ|\blive\b|first take|special edition|remix|\bver\.', re.I)
-KIND = {'single': 'sin', 'シングル': 'sin', 'album': 'al', 'アルバム': 'al', 'mini album': 'mal', 'mini-album': 'mal', 'ミニアルバム': 'mal', 'ep': 'ep', 'digital': 'dig', 'デジタル': 'dig', 'distribution': 'dig'}
+KIND = {'single': 'sin', 'album': 'al', 'mini album': 'mal', 'mini-album': 'mal', 'ep': 'ep', 'digital': 'dig'}
 
 
 def get(url):
@@ -39,50 +38,9 @@ def tokisen():
             yield {'id': link[1], 'title': text(link[2]), 'date': date[1], 'kind': text(cat[1]), 'image': urllib.parse.urljoin('https://toki-sen.com', html.unescape(image[1]))}
 
 
-def ebichu():
-    page = get('https://www.shiritsuebichu.jp/discography/').decode('utf-8')
-    for m in re.finditer(r'<a href="([^"]+)" class="disc-list-body">(.*?)</a>', page, re.S):
-        item, cat = m[2], re.search(r'disc-list-cat">(.*?)</p>', m[2], re.S)
-        image, date = re.search(r'data-src="([^"]+)"', item), re.search(r'disc-list-date">\s*([\d.]+)', item)
-        if cat and image and date:
-            yield {'id': m[1].rstrip('/').rsplit('/', 1)[1], 'title': re.sub(r'^「([^「」]*)」$', r'\1', text(re.search(r'disc-list-title">(.*?)</p>', item, re.S)[1])),
-                   'date': date[1].replace('.', '-'), 'kind': text(cat[1]), 'image': html.unescape(image[1])}
-
-
-def revive(v):
-    """公式サイト(Astro)の [型, 値] という書き方を、ふつうの値に戻す"""
-    if not isinstance(v, list):
-        return v
-    if v[0] == 1:
-        return [revive(x) for x in v[1]]
-    return {k: revive(x) for k, x in v[1].items()} if len(v) > 1 and isinstance(v[1], dict) else v[1] if len(v) > 1 else None
-
-
-def hello(slug, artist):
-    def read():
-        base = 'https://helloproject.com'
-        page = get(f'{base}/{slug}/release/').decode('utf-8')
-        tag = re.search(r'<astro-island[^>]*component-url="[^"]*/Release\.[^"]*"[^>]*>', page)[0]
-        props = {k: revive(v) for k, v in json.loads(html.unescape(re.search(r'\sprops="([^"]*)"', tag)[1])).items()}
-        items, year = list(props.get('newRelease') or []), datetime.date.today().year
-        for y in (year - 1, year):
-            try:
-                items += json.loads(get(f"{base}/json/{props['versionDir']}/{y}_releases.json"))['items']
-            except urllib.error.HTTPError as e:  # 年の初めは、まだその年のデータがない
-                if e.code != 404:
-                    raise
-        for r in items:
-            if (r.get('image') or {}).get('url') and unicodedata.normalize('NFKC', r.get('releaseName') or '') == artist:
-                yield {'id': r['id'], 'title': r['title'], 'date': r.get('date') or '', 'kind': (r.get('category') or [''])[0], 'image': urllib.parse.urljoin(base, r['image']['url'])}
-    return read
-
-
 # since: この日までの作品は、もう手で入れてある
 GROUPS = {
     'tokisen': {'read': tokisen, 'since': '2026-05-20'},
-    'ebichu': {'read': ebichu, 'since': '2026-04-22'},
-    'juice': {'read': hello('juicejuice', 'Juice=Juice'), 'since': '2026-06-24'},
-    'tsubaki': {'read': hello('tsubakifactory', 'つばきファクトリー'), 'since': '2026-06-03'},
 }
 
 

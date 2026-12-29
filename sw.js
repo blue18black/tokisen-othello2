@@ -1,7 +1,7 @@
 // アプリとして入れたときの裏方。一度読んだファイルを端末に残し、電波がないときはそれで動かす。
 // つながっているときは必ず新しいファイルを使う。古い物を先に出すと、更新の途中で新旧が混ざって壊れるため。
 const NAME = 'jkothello', STORE = NAME + '-1';
-const CORE = ['./', 'snd.js', 'jk/ui.js', 'jk/ui.css', 'jk/tokisen.js', 'manifest.webmanifest', 'images/app/192.png', 'images/logo.webp'];
+const CORE = ['./', 'jk/ui.js', 'jk/ui.css', 'jk/tokisen.js', 'manifest.webmanifest', 'images/app/192.png'];
 
 const keyOf = (href) => { const u = new URL(href, self.registration.scope); return u.origin === location.origin ? u.origin + u.pathname : u.href; }; // ?v= などが付いていても、同じファイル
 const mark = (r) => r.headers.get('etag') || r.headers.get('last-modified');
