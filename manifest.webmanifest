@@ -1,0 +1,38 @@
+{
+  "id": "/tokisen-othello2/",
+  "name": "ジャケ写オセロ",
+  "short_name": "ジャケ写オセロ",
+  "description": "好きなジャケ写をコマにして戦うオセロ。1人でも2人でも。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#ffe6ec",
+  "theme_color": "#ffe6ec",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "images/app/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "images/app/round.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
